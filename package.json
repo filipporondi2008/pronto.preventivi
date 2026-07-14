@@ -1,0 +1,12 @@
+{
+  "name": "pronto-preventivi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generatore di preventivi per installatori di climatizzazione",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

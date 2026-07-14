@@ -1,0 +1,10 @@
+PACCHETTO VERIFICATO
+
+- index.html presente nella radice
+- CSS presente e collegato: /css/style.css
+- JavaScript presente e collegato: /js/app.js
+- favicon presente: /assets/favicon.svg
+- endpoint IA presente: /api/generate.js
+- configurazione Vercel presente
+- sintassi JavaScript verificata con node --check
+- layout e contenuti derivano dalla versione Sprint 10 approvata

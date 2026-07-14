@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pronto Preventivi — Preventivi per installatori</title>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+
+
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="wrap topnav-inner">
+    <span class="wordmark">Preventivi<span class="wordmark-dot">.</span></span>
+    <span class="topnav-status">Preventivi per installatori</span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Progettato per chi lavora sul campo</span>
+      <h1>Dal sopralluogo al <em>preventivo pronto</em>, senza perdere tempo.</h1>
+      <p class="sub">Per installatori di climatizzazione: materiali, macchine, manodopera, margini e PDF professionale in un unico flusso.</p>
+      <div class="cta-row">
+        <button class="btn" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Crea un preventivo</button>
+        <button class="btn-ghost" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Apri il gestionale</button>
+      </div>
+    </div>
+    <div class="hero-stamp-wrap">
+      <div class="hero-stamp">
+        <span class="hero-stamp-p">P</span>
+        <span class="hero-stamp-label">PREVENTIVI · PRONTI</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="demo" id="demo">
+    <div class="demo-grid">
+      <div class="panel builder-panel">
+        <div class="quick-nav">
+          <button class="tab-btn" id="tabBtnPreventivo" onclick="mostraScheda('preventivo')">📝 Preventivo</button>
+          <button class="tab-btn" id="tabBtnArchivio" onclick="mostraScheda('archivio')">📂 Archivio</button>
+          <details class="manage-menu">
+            <summary>Gestione ▾</summary>
+            <div class="manage-actions">
+              <button id="tabBtnClienti" onclick="mostraScheda('clienti'); this.closest('details').removeAttribute('open')">👥 Clienti</button>
+              <button id="tabBtnMacchinari" onclick="mostraScheda('macchinari'); this.closest('details').removeAttribute('open')">❄️ Catalogo climatizzatori</button>
+              <button id="tabBtnSetup" onclick="mostraScheda('setup'); this.closest('details').removeAttribute('open')">⚙️ Profilo e listino</button>
+            </div>
+          </details>
+        </div>
+
+        <div id="scheda-setup">
+        <h3>00 — Il tuo profilo</h3>
+        <p class="hint">Dati tuoi, si inseriscono una volta sola e restano salvati.</p>
+        <div class="field-row">
+          <div style="flex:2">
+            <label for="pRagioneSociale">NOME / RAGIONE SOCIALE</label>
+            <input id="pRagioneSociale" type="text" placeholder="Es. Mario Rossi Impianti" oninput="salvaProfilo()">
+          </div>
+          <div style="flex:1">
+            <label for="pPiva">P.IVA</label>
+            <input id="pPiva" type="text" placeholder="IT00000000000" oninput="salvaProfilo()">
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="pTelefono">TELEFONO</label>
+            <input id="pTelefono" type="text" placeholder="333 0000000" oninput="salvaProfilo()">
+          </div>
+          <div style="flex:1">
+            <label for="pEmail">EMAIL</label>
+            <input id="pEmail" type="text" placeholder="mario@impianti.it" oninput="salvaProfilo()">
+          </div>
+          <div style="flex:1">
+            <label for="pRegime">REGIME FISCALE</label>
+            <select id="pRegime" onchange="salvaProfilo(); updateFiscal();">
+              <option value="forfettario" selected>Forfettario</option>
+              <option value="ordinario">Ordinario</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label for="pRicarico">RICARICO PREDEFINITO SUI MATERIALI %</label>
+            <input id="pRicarico" type="number" value="30" min="0" step="1" onchange="salvaProfilo()">
+          </div>
+        </div>
+
+        <h3 style="margin-top:26px;">01 — Il tuo listino</h3>
+        <p class="hint">Prezzi tuoi, salvati una volta. Li richiami ogni volta che fai un preventivo.</p>
+        <div id="listinoTable" class="listino-table"></div>
+        <div class="field-row" style="margin-top:10px;">
+          <div style="flex:2">
+            <label for="nuovoNome">VOCE (es. Cavo FG16 3x2,5mm)</label>
+            <input id="nuovoNome" type="text" placeholder="Nome materiale o servizio">
+          </div>
+          <div style="flex:1">
+            <label for="nuovaUnita">UNITÀ</label>
+            <select id="nuovaUnita">
+              <option value="pz">pezzo</option>
+              <option value="m">metro</option>
+              <option value="ora">ora</option>
+              <option value="cad">cadauno</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="nuovoCosto">PREZZO ACQUISTO (€) — quanto paghi tu</label>
+            <input id="nuovoCosto" type="number" step="0.01" min="0" placeholder="0.00" oninput="autoCalcolaPrezzoVendita()">
+          </div>
+          <div style="flex:1">
+            <label for="nuovoPrezzo">PREZZO VENDITA (€) — calcolato, modificabile</label>
+            <input id="nuovoPrezzo" type="number" step="0.01" min="0" placeholder="0.00" oninput="prezzoModificatoManualmente = true">
+          </div>
+        </div>
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="aggiungiListino()">+ Aggiungi al listino</button>
+
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="sincronizzaVociMancanti()">🔧 Aggiungi voci mancanti per il percorso guidato</button>
+        </div><!-- fine scheda-setup -->
+
+        <div id="scheda-macchinari">
+        <h3 style="margin-top:0;">❄️ Catalogo climatizzatori</h3>
+        <p class="hint">Inserisci marca, modello, potenza e prezzo. Le informazioni tecniche avanzate restano facoltative.</p>
+
+        <div id="macchinariTable"></div>
+
+        <div class="field-row" style="margin-top:12px;">
+          <div style="flex:1">
+            <label for="nuovaMarca">MARCA</label>
+            <select id="nuovaMarca">
+              <option value="Samsung">Samsung</option>
+              <option value="Hisense">Hisense</option>
+              <option value="Daikin">Daikin</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label for="nuovoTipo">TIPO</label>
+            <select id="nuovoTipo">
+              <option value="interna">Unità interna</option>
+              <option value="esterna">Unità esterna</option>
+            </select>
+          </div>
+          <div style="flex:2">
+            <label for="nuovoModello">MODELLO</label>
+            <input id="nuovoModello" type="text" placeholder="Es. AR12 Wind-Free">
+          </div>
+        </div>
+        <details class="advanced-details">
+          <summary>Opzioni tecniche avanzate (facoltative)</summary>
+          <div class="advanced-content">
+            <div class="field-row" style="margin-top:0;">
+              <div style="flex:1">
+                <label for="nuovoCodiceProdotto">CODICE PRODOTTO</label>
+                <input id="nuovoCodiceProdotto" type="text" placeholder="Facoltativo">
+              </div>
+              <div style="flex:1">
+                <label for="nuovoGruppoCompatibilita">GRUPPO COMPATIBILITÀ</label>
+                <input id="nuovoGruppoCompatibilita" type="text" placeholder="Facoltativo">
+              </div>
+              <div style="flex:1">
+                <label for="nuovaCompatibilitaVerificata">VERIFICA TECNICA</label>
+                <select id="nuovaCompatibilitaVerificata">
+                  <option value="no" selected>Non verificata</option>
+                  <option value="si">Verificata</option>
+                </select>
+              </div>
+            </div>
+            <p class="compact-help">Usale solo quando disponi delle tabelle ufficiali del produttore.</p>
+          </div>
+        </details>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="nuovaPotenza">POTENZA</label>
+            <select id="nuovaPotenza">
+              <option value="7000">7000 BTU</option>
+              <option value="9000" selected>9000 BTU</option>
+              <option value="12000">12000 BTU</option>
+              <option value="14000">14000 BTU (dual)</option>
+              <option value="18000">18000 BTU (dual)</option>
+              <option value="21000">21000 BTU (trial)</option>
+              <option value="24000">24000 BTU (trial)</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label for="nuovoPrezzoListino">PREZZO LISTINO PUBBLICO (€)</label>
+            <input id="nuovoPrezzoListino" type="number" step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div style="flex:1">
+            <label for="nuovoScontoMacchina">SCONTO FORNITORE %</label>
+            <input id="nuovoScontoMacchina" type="number" step="1" min="0" max="100" placeholder="25">
+          </div>
+        </div>
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="aggiungiMacchinario()">+ Aggiungi modello</button>
+        </div><!-- fine scheda-macchinari -->
+
+        <div id="scheda-clienti">
+        <h3 style="margin-top:0;">👥 Archivio clienti</h3>
+        <p class="hint">Salva una volta i dati del cliente e richiamali nei preventivi successivi.</p>
+        <div id="clientiTable"></div>
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="nuovoClienteDaArchivio()">+ Nuovo cliente</button>
+        </div><!-- fine scheda-clienti -->
+
+        <div id="scheda-preventivo">
+        <div class="step-nav">
+          <button class="step-btn active" id="stepBtnMateriali" onclick="mostraStep('materiali')">① Installazione <span id="stepMaterialiTotale" class="step-tot"></span></button>
+          <button class="step-btn" id="stepBtnMacchine" onclick="mostraStep('macchine')">② Climatizzatori <span id="stepMacchineTotale" class="step-tot"></span></button>
+        </div>
+        <p class="hint" style="margin-top:-10px;margin-bottom:16px;">Completa prima il lavoro, poi scegli i climatizzatori. Totali e margini si aggiornano da soli.</p>
+
+        <div id="stepMateriali">
+        <div class="simple-intro">Rispondi alle domande essenziali. L’app aggiunge automaticamente le voci al preventivo.</div>
+
+        <div class="wizard-box">
+          <label class="wizard-question">L'impianto è già predisposto?</label>
+          <div class="wizard-radio-row">
+            <label><input type="radio" name="predisposto" value="no" checked onchange="aggiornaWizardInstallazione()"> No</label>
+            <label><input type="radio" name="predisposto" value="si" onchange="aggiornaWizardInstallazione()"> Sì</label>
+          </div>
+
+          <label class="wizard-question" style="margin-top:14px;">Tipo di installazione</label>
+          <div id="wizardInstallazioneOptions" class="wizard-radio-row"></div>
+
+          <div id="wizardCanalinaBox" style="display:none;margin-top:14px;">
+            <label class="wizard-question">Canalina completa necessaria</label>
+            <div class="wizard-proc-row">
+              <select id="wizCanalinaTipo" class="edit-input" style="min-width:150px;" onchange="aggiornaDisponibilitaCanalina()">
+                <option value="canalina completa 65x50">65×50 mm</option>
+                <option value="canalina completa 90x50">90×50 mm</option>
+                <option value="canalina completa 125x50">125×50 mm</option>
+              </select>
+              <input type="number" id="wizCanalinaMt" class="wizard-qty" value="0" min="0" step="0.5" style="width:80px;">
+              <span class="wizard-unit">m</span>
+              <span id="wizCanalinaMissing" class="wizard-missing" style="display:none;">(misura non presente nel listino)</span>
+            </div>
+          </div>
+
+          <label class="wizard-question" style="margin-top:14px;">Fissaggio macchina esterna</label>
+          <div id="wizardFissaggio" class="wizard-radio-row"></div>
+
+          <label class="wizard-question" style="margin-top:14px;">Sono necessarie lavorazioni aggiuntive?</label>
+          <div class="wizard-radio-row">
+            <label><input type="radio" name="serveExtra" value="no" checked onchange="aggiornaVisibilitaExtra()"> No</label>
+            <label><input type="radio" name="serveExtra" value="si" onchange="aggiornaVisibilitaExtra()"> Sì</label>
+          </div>
+
+          <div id="wizardExtraBox" style="display:none;">
+            <label class="wizard-question" style="margin-top:14px;">Lavorazioni aggiuntive necessarie</label>
+            <div id="wizardProcedure" class="wizard-checkbox-list"></div>
+
+            <label class="wizard-question" style="margin-top:14px;">Ricarica gas</label>
+            <div id="wizardGas"></div>
+          </div>
+
+          <button class="btn-ghost" style="width:100%;margin-top:12px;" onclick="aggiungiDaWizard()">+ Aggiungi selezionati al preventivo</button>
+        </div>
+
+        <p class="hint" style="margin-top:16px;">Oppure scegli manualmente dal listino:</p>
+        <div class="field-row">
+          <div style="flex:2">
+            <label for="selVoce">SCEGLI DAL LISTINO</label>
+            <select id="selVoce"></select>
+          </div>
+          <div style="flex:1">
+            <label for="selQta">QUANTITÀ</label>
+            <input id="selQta" type="number" value="1" min="0" step="0.5">
+          </div>
+        </div>
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="aggiungiRiga()">+ Aggiungi al preventivo</button>
+        <div id="righeTable" class="righe-table"></div>
+
+        <h3 style="margin-top:26px;">03 — Manodopera e contesto</h3>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="oreLavoro">ORE DI LAVORO</label>
+            <input id="oreLavoro" type="number" value="16" min="0" step="0.5" oninput="updateFiscal()">
+          </div>
+          <div style="flex:1">
+            <label for="tariffaOraria">TARIFFA ORARIA PRIMO INSTALLATORE (€/h)</label>
+            <input id="tariffaOraria" type="number" value="35" min="0" step="1" oninput="onTariffaChange()">
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="oreSecondoInstallatore">ORE SECONDO INSTALLATORE</label>
+            <input id="oreSecondoInstallatore" type="number" value="0" min="0" step="0.5" oninput="updateFiscal()">
+          </div>
+          <div style="flex:1">
+            <label for="tariffaSecondoInstallatore">TARIFFA ORARIA SECONDO INSTALLATORE (€/h)</label>
+            <input id="tariffaSecondoInstallatore" type="number" value="0" min="0" step="1" oninput="updateFiscal()">
+          </div>
+        </div>
+
+        <textarea id="notes" style="margin-top:12px;min-height:70px;" placeholder="Facoltativo — solo per cose che le voci sopra non dicono già: garanzia, condizioni particolari del sito, orari."></textarea>
+        <p class="hint" style="margin-top:4px;">Il lavoro viene già descritto dalle voci scelte sopra. Scrivi qui solo se manca qualcosa (es. garanzia, accesso difficile).</p>
+        </div><!-- fine stepMateriali -->
+
+        <div id="stepMacchine" style="display:none;">
+        <h3 style="margin-top:0;">Climatizzatori</h3>
+        <p class="hint">Scegli marca e modello dal tuo catalogo. Vengono mostrati solo quelli con un prezzo inserito.</p>
+        <div class="field-row">
+          <div style="flex:2">
+            <label for="selMacchina">SCEGLI MODELLO</label>
+            <select id="selMacchina"></select>
+          </div>
+          <div style="flex:1">
+            <label for="selMacchinaQta">QUANTITÀ</label>
+            <input id="selMacchinaQta" type="number" value="1" min="1" step="1">
+          </div>
+        </div>
+        <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="aggiungiMacchinaAlPreventivo()">+ Aggiungi al preventivo</button>
+        <div id="macchineScelteTable" class="righe-table"></div>
+        <div id="rulesEngineBox" class="rules-box" style="display:none;"></div>
+        </div><!-- fine stepMacchine -->
+
+        <h3 style="margin-top:26px;">③ Cliente</h3>
+        <div class="field-row">
+          <div style="flex:2">
+            <label for="clienteSalvato">RICHIAMA CLIENTE SALVATO</label>
+            <select id="clienteSalvato" onchange="selezionaClienteSalvato(this.value)"></select>
+          </div>
+          <div style="flex:1;align-self:flex-end;">
+            <button class="btn-ghost" style="width:100%;" onclick="pulisciClienteForm()">Nuovo cliente</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:2">
+            <label for="client">NOME / RAGIONE SOCIALE</label>
+            <input id="client" type="text" placeholder="Es. Sig. Bianchi" oninput="onClienteFormChange()">
+          </div>
+          <div style="flex:1">
+            <label for="tipoCliente">IL CLIENTE È</label>
+            <select id="tipoCliente" onchange="onClienteFormChange(); updateFiscal()">
+              <option value="privato" selected>Privato</option>
+              <option value="azienda">Azienda / P.IVA</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="clienteTelefono">TELEFONO</label>
+            <input id="clienteTelefono" type="text" placeholder="333 0000000" oninput="onClienteFormChange()">
+          </div>
+          <div style="flex:1">
+            <label for="clienteEmail">EMAIL</label>
+            <input id="clienteEmail" type="email" placeholder="cliente@email.it" oninput="onClienteFormChange()">
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="clienteIndirizzo">INDIRIZZO CLIENTE</label>
+            <input id="clienteIndirizzo" type="text" placeholder="Via, numero, comune" oninput="onClienteFormChange()">
+          </div>
+          <div style="flex:1">
+            <label for="clientePivaCf">CODICE FISCALE / P.IVA</label>
+            <input id="clientePivaCf" type="text" placeholder="Facoltativo" oninput="onClienteFormChange()">
+          </div>
+        </div>
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="luogoIntervento">LUOGO DELL'INTERVENTO</label>
+            <input id="luogoIntervento" type="text" placeholder="Se diverso dall'indirizzo cliente" oninput="onClienteFormChange()">
+          </div>
+        </div>
+        <div class="customer-actions">
+          <button class="btn-ghost" onclick="salvaClienteDalPreventivo()">💾 Salva / aggiorna cliente</button>
+          <button class="btn-ghost" onclick="mostraScheda('clienti')">👥 Apri archivio clienti</button>
+        </div>
+
+        <div class="field-row">
+          <div style="flex:1">
+            <label for="ristrutturazione">TIPO INTERVENTO</label>
+            <select id="ristrutturazione" onchange="updateFiscal()">
+              <option value="si" selected>Ristrutturazione edilizia (IVA 10%)</option>
+              <option value="no">Altro / nuova costruzione (IVA ordinaria)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fiscal-note" id="fiscalNote"></div>
+
+        <div class="margine-box" id="margineBox">
+          <div class="margine-head">🔒 Solo per te — non appare nel preventivo</div>
+          <div id="margineContent"></div>
+          <div class="margine-controls" id="margineControls"></div>
+          <div class="margine-disclaimer">Stima indicativa basata sui parametri che imposti qui sotto. Non sostituisce il calcolo del tuo commercialista.</div>
+        </div>
+
+
+        <div class="validation-box" id="validationBox" aria-live="polite"></div>
+
+        <div class="draft-actions">
+          <button class="btn-ghost" onclick="salvaBozza()">💾 Salva bozza</button>
+          <button class="btn-ghost" onclick="nuovoPreventivo()">＋ Nuovo preventivo</button>
+        </div>
+        <button class="btn gen-btn" id="genBtn" onclick="generate()">Genera preventivo →</button>
+        </div><!-- fine scheda-preventivo -->
+
+        <div id="scheda-archivio">
+        <h3 style="margin-top:0;">📂 Preventivi salvati</h3>
+        <p class="hint">Bozze e preventivi pronti. Apri una voce per riprendere esattamente il lavoro da dove lo avevi lasciato.</p>
+        <div id="archivioTable" class="listino-table" style="max-height:none;"></div>
+        </div><!-- fine scheda-archivio -->
+      </div>
+
+      <div class="paper-outer">
+        <div class="panel" style="background:transparent;border:none;padding:0;">
+          <div class="paper" id="paper">
+            <div class="stamp" id="stamp">BOZZA<br>GENERATA<br>DA AI</div>
+            <div class="paper-head">
+              <div>
+                <div class="doc-title">Preventivo</div>
+                <div class="doc-num" id="docnum">N. —</div>
+              </div>
+              <div id="mittente" class="mittente"></div>
+            </div>
+            <div class="paper-body" id="output"><span class="placeholder-text">Il preventivo generato apparirà qui. Scrivi le tue note a sinistra e premi "Genera".</span></div>
+          </div>
+          <div class="paper-actions">
+            <button class="btn-ghost print-btn" id="printBtn" onclick="generaPDFProfessionale()">📄 Scarica PDF professionale</button>
+            <button class="btn-ghost print-btn" id="archivioBtn" onclick="salvaInArchivio()">📂 Salva in archivio</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Costruito passo passo con un installatore vero — nessun dato di questa demo viene condiviso con altri.</footer>
+</div>
+
+
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
